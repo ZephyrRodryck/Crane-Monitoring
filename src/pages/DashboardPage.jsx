@@ -61,11 +61,10 @@ function DashboardPage() {
             onClick={() => navigate('/cranes/overhead')}
             aria-label="Back to crane categories"
           >
+            <span className="category-back-button__label">Crane Categories</span>
             <span className="category-back-button__icon" aria-hidden="true">
               <ArrowRight size={18} />
             </span>
-            <span className="category-back-button__label">Crane Categories</span>
-            <span className="category-back-button__tail" aria-hidden="true">→</span>
           </button>
 
           <div className="status-widget">
