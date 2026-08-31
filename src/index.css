@@ -493,9 +493,9 @@ strong { font-weight: 600; }
   align-items: center;
   justify-content: center;
   gap: 0;
-  width: 42px;
-  min-width: 42px;
-  height: 42px;
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
   padding: 0 10px;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -507,9 +507,9 @@ strong { font-weight: 600; }
   transition: width 0.35s ease, padding 0.35s ease, gap 0.35s ease, box-shadow 0.35s ease;
 }
 .category-back-button:hover {
-  width: 208px;
-  padding: 0 14px;
-  gap: 8px;
+  width: 176px;
+  padding: 0 12px;
+  gap: 6px;
   box-shadow: var(--shadow);
 }
 .category-back-button__icon {
@@ -525,8 +525,10 @@ strong { font-weight: 600; }
   max-width: 0;
   opacity: 0;
   overflow: hidden;
-  transform: translateX(8px);
+  transform: translateX(6px);
   transition: max-width 0.35s ease, opacity 0.25s ease, transform 0.35s ease;
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 .category-back-button:hover .category-back-button__label {
   max-width: 180px;
