@@ -366,7 +366,7 @@ strong { font-weight: 600; }
   cursor: pointer;
   transition: all 0.2s ease;
 }
-.tab-button:hover { border-color: var(--line); color: var(--text); }
+.tab-button:hover { border-color: var(--line); }
 .tab-button--active {
   background: var(--royal);
   color: var(--white);
