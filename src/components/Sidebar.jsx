@@ -10,6 +10,10 @@ const navItems = [
   { to: '/crane-details', label: 'Crane Details', shortLabel: 'CD' },
 ];
 
+export function ProjectIcon({ size = 21 }) {
+  return <Building2 size={size} strokeWidth={1.8} aria-hidden="true" />;
+}
+
 function Sidebar() {
   const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -17,7 +21,7 @@ function Sidebar() {
     <aside className={`sidebar ${isCollapsed ? 'sidebar--collapsed' : ''}`}>
       <div className="sidebar__header">
         <div className="sidebar__brand" aria-label="Remote Crane Monitor">
-          <Building2 size={21} strokeWidth={1.8} aria-hidden="true" />
+          <ProjectIcon />
         </div>
         {!isCollapsed && <div className="sidebar__title">Remote Crane Monitor</div>}
         <button

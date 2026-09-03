@@ -1,7 +1,67 @@
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, Bar, CartesianGrid, ComposedChart, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { craneOverview, fuelDailyBreakdown, fuelHistory } from '../data/mockData';
+import { craneCategories } from './LandingPage';
 
 function FuelUsagePage() {
+  const getPreviousDay = () => {
+    const date = new Date();
+    date.setDate(date.getDate() - 1);
+    return date.toLocaleDateString(undefined, { weekday: 'long' });
+  };
+  const [currentDay, setCurrentDay] = useState(getPreviousDay);
+  const [searchParams] = useSearchParams();
+
+  useEffect(() => {
+    const updateCurrentDay = () => {
+      setCurrentDay(getPreviousDay());
+    };
+    const dayRefreshInterval = window.setInterval(updateCurrentDay, 60 * 1000);
+
+    return () => window.clearInterval(dayRefreshInterval);
+  }, []);
+
+  const selectedCrane = useMemo(() => Object.values(craneCategories)
+    .flatMap((category) => category.models)
+    .find((model) => model.id === searchParams.get('crane')), [searchParams]);
+  const fuelData = selectedCrane?.fuelProfile ?? craneOverview.fuelProfile;
+  const currentFuelLevel = selectedCrane
+    ? 58 + (Number.parseInt(selectedCrane.id.replace(/\D/g, ''), 10) % 22)
+    : craneOverview.fuelLevel;
+  const operatingLoadData = useMemo(() => {
+    const modelSeed = selectedCrane
+      ? Number.parseInt(selectedCrane.id.replace(/\D/g, ''), 10)
+      : 1;
+    const maxLoadKg = Math.round(fuelData.tankCapacity * (17 + modelSeed % 9));
+    const periods = fuelData.operatingPeriods.map((period) => ({
+      ...period,
+      startHour: Number.parseInt(period.label.split(':')[0], 10),
+    }));
+
+    return Array.from({ length: 24 }, (_, hour) => {
+      const activePeriods = periods.filter((period) => (
+        hour >= period.startHour && hour < period.startHour + period.duration
+      ));
+      const activePeriod = activePeriods[activePeriods.length - 1];
+      const loadPercent = activePeriod?.load ?? 0;
+      const weatherFactor = 0.94 + ((hour * 7 + modelSeed) % 11) / 100;
+
+      return {
+        time: `${String(hour).padStart(2, '0')}:00`,
+        loadKg: Math.round(maxLoadKg * loadPercent / 100),
+        fuelConsumption: activePeriod
+          ? Number((fuelData.optimumConsumption * (0.68 + loadPercent / 100 * 0.58) * weatherFactor).toFixed(1))
+          : 0.1,
+      };
+    });
+  }, [fuelData, selectedCrane]);
+  const actualConsumptionHistory = [6, 9, 12, 14, 17, 20].map((hour, index) => ({
+    hour,
+    label: `${String(hour).padStart(2, '0')}:00`,
+    actual: Number((fuelData.actualConsumption * [0.88, 0.97, 1.04, 1.16, 1.08, 0.94][index]).toFixed(1)),
+    optimum: Number((fuelData.optimumConsumption * [0.92, 0.96, 1, 1.01, 0.98, 0.94][index]).toFixed(1)),
+  }));
   const totalWeekly = fuelDailyBreakdown.reduce((sum, item) => sum + item.totalFuel, 0);
   const averageDaily = Math.round(totalWeekly / fuelDailyBreakdown.length);
 
@@ -10,17 +70,25 @@ function FuelUsagePage() {
       <div className="page-header">
         <div>
           <p className="eyebrow">Fuel</p>
-          <h1>Fuel usage</h1>
+          <h1>{selectedCrane ? `${selectedCrane.name} fuel usage` : 'Fuel usage'}</h1>
         </div>
       </div>
 
-      <div className="stats-grid stats-grid--compact">
+      <div className="stats-grid fuel-stats-grid">
+        <section className="stat-card fuel-level-card">
+          <div className="stat-card__header"><span className="stat-card__title">Current fuel level</span></div>
+          <div className="fuel-tank" role="img" aria-label={`${currentFuelLevel}% fuel remaining`}>
+            <div className="fuel-tank__fill" style={{ height: `${currentFuelLevel}%` }} />
+          </div>
+          <strong className="stat-card__value">{currentFuelLevel}%</strong>
+          <span className="stat-card__detail">{fuelData.tankCapacity} L tank capacity</span>
+        </section>
         <div className="stat-card">
           <div className="stat-card__header">
             <span className="stat-card__title">Current rate</span>
           </div>
-          <div className="stat-card__value">{craneOverview.fuelConsumption} L/h</div>
-          <div className="stat-card__detail">Live consumption</div>
+          <div className="stat-card__value">{fuelData.actualConsumption} L/h</div>
+          <div className="stat-card__detail">Actual consumption</div>
         </div>
         <div className="stat-card">
           <div className="stat-card__header">
@@ -38,7 +106,8 @@ function FuelUsagePage() {
         </div>
       </div>
 
-      <section className="panel panel--chart">
+      <div className="fuel-visualization-grid">
+       <section className="panel panel--chart">
         <div className="panel__header">
           <h2>Historical fuel use</h2>
           <span>7-day trend</span>
@@ -60,7 +129,49 @@ function FuelUsagePage() {
             </AreaChart>
           </ResponsiveContainer>
         </div>
-      </section>
+       </section>
+
+       <section className="panel panel--chart">
+        <div className="panel__header"><h2>Actual consumption</h2><span>vs optimum</span></div>
+        <div className="chart-wrap">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={actualConsumptionHistory}>
+              <CartesianGrid stroke="#dfe3e8" vertical={false} />
+              <XAxis dataKey="label" tickLine={false} axisLine={false} />
+              <YAxis tickLine={false} axisLine={false} />
+              <Tooltip />
+              <Legend />
+              <Line type="monotone" dataKey="actual" name="Actual Fuel Usage" stroke="#b7662b" strokeWidth={2} dot={{ r: 3 }} />
+              <Line type="monotone" dataKey="optimum" name="Optimum Fuel Usage" stroke="#38598b" strokeWidth={2} dot={{ r: 3 }} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+       </section>
+
+       <section className="panel panel--chart">
+        <div className="panel__header"><h2>Operating time, load &amp; fuel comparison</h2><span>{currentDay}</span></div>
+        <div className="chart-wrap">
+          <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart data={operatingLoadData} margin={{ top: 12, right: 12, bottom: 12, left: 0 }}>
+              <CartesianGrid stroke="#dfe3e8" />
+            <XAxis dataKey="time" name="Time of day" interval={1} tickLine={false} />
+            <YAxis yAxisId="fuel" name="Fuel consumption" unit=" L" tickLine={false} />
+            <YAxis yAxisId="load" orientation="right" name="Load" unit=" KG" tickLine={false} />
+            <Tooltip
+              formatter={(value, name) => [
+                `${value} ${name === 'fuelConsumption' ? 'L' : 'KG'}`,
+                name === 'fuelConsumption' ? 'Fuel (in L)' : 'Load',
+              ]}
+              labelFormatter={(label) => `Time: ${label}`}
+            />
+            <Legend />
+            <Bar yAxisId="fuel" dataKey="fuelConsumption" name="Fuel (in L)" fill="#b7662b" barCategoryGap="0%" barGap={0} minPointSize={2} />
+            <Line yAxisId="load" type="monotone" dataKey="loadKg" name="Load (KG)" stroke="#38598b" strokeWidth={2.5} dot={{ r: 2 }} />
+          </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+        <p className="chart-caption">Each adjacent bar represents one hour; the line tracks carried load in kilograms, including idle periods.</p>
+       </section>
 
       <section className="panel">
         <div className="panel__header">
@@ -87,7 +198,8 @@ function FuelUsagePage() {
           </tbody>
           </table>
         </div>
-      </section>
+       </section>
+      </div>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
-import Sidebar from './components/Sidebar';
+import Sidebar, { ProjectIcon } from './components/Sidebar';
 import AlertsPage from './pages/AlertsPage';
 import CraneDetailsPage from './pages/CraneDetailsPage';
 import DashboardPage from './pages/DashboardPage';
@@ -56,7 +56,7 @@ function AppLayout() {
       <div className="main-panel main-panel--full-width">
         <header className={`site-header ${headerVisible ? 'site-header--visible' : 'site-header--hidden'}`}>
           <div className="site-header__brand">
-            <span className="site-header__logo">RCM</span>
+            <span className="site-header__logo"><ProjectIcon size={25} /></span>
             <div>
               <p className="site-header__eyebrow">Remote Check of Fuel & Energy Usage in Crane</p>
               <h1>Crane monitoring</h1>

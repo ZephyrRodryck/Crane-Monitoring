@@ -8,6 +8,17 @@ export const craneOverview = {
   energyUsage: 18.7,
   currentLoad: 'Medium',
   lastUpdated: '08:45',
+  fuelProfile: {
+    tankCapacity: 200,
+    optimumConsumption: 38,
+    actualConsumption: 41.6,
+    operatingPeriods: [
+      { label: '06:00', duration: 2, load: 40 },
+      { label: '10:00', duration: 3, load: 63 },
+      { label: '15:00', duration: 2, load: 52 },
+      { label: '19:00', duration: 1, load: 26 },
+    ],
+  },
 };
 
 export const fuelHistory = [

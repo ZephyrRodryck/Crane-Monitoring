@@ -1,9 +1,9 @@
 import {
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
+  Area,
+  AreaChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -81,31 +81,7 @@ function DashboardPage() {
         <StatCard title="Crane Status" value={dashboardData.status} detail={`Location: ${dashboardData.location}`} tone="good" />
       </div>
 
-      <div className="content-grid two-up">
-        <section className="panel panel--chart">
-          <div className="panel__header">
-            <h2>Fuel consumption</h2>
-            <span>Last 7 days</span>
-          </div>
-          <div className="chart-wrap">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={fuelHistory}>
-                <defs>
-                  <linearGradient id="fuelFill" x1="0" x2="0" y1="0" y2="1">
-                    <stop offset="5%" stopColor="#c67c3c" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="#c67c3c" stopOpacity={0.05} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid stroke="#dfe3e8" vertical={false} />
-                <XAxis dataKey="label" tickLine={false} axisLine={false} />
-                <YAxis tickLine={false} axisLine={false} />
-                <Tooltip />
-                <Area type="monotone" dataKey="value" stroke="#b7662b" fill="url(#fuelFill)" strokeWidth={2} />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
-
+      <div className="content-grid dashboard-visual-grid">
         <section className="panel panel--chart">
           <div className="panel__header">
             <h2>Energy usage</h2>
@@ -123,6 +99,29 @@ function DashboardPage() {
             </ResponsiveContainer>
           </div>
         </section>
+        <button type="button" className="panel panel--chart dashboard-history-card" onClick={() => navigate('/fuel-usage')}>
+          <div className="panel__header">
+            <h2>Historical fuel usage</h2>
+            <span>View details</span>
+          </div>
+          <div className="chart-wrap">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={fuelHistory}>
+                <defs>
+                  <linearGradient id="dashboardFuelFill" x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="5%" stopColor="#d68154" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="#d68154" stopOpacity={0.05} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid stroke="#dfe3e8" vertical={false} />
+                <XAxis dataKey="label" tickLine={false} axisLine={false} />
+                <YAxis hide />
+                <Tooltip />
+                <Area type="monotone" dataKey="value" stroke="#b7662b" fill="url(#dashboardFuelFill)" strokeWidth={2} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </button>
       </div>
 
       <div className="content-grid sidebar-grid">
