@@ -67,7 +67,8 @@ function FuelUsagePage() {
           <h2>Daily and weekly consumption</h2>
           <span>Summary</span>
         </div>
-        <table className="data-table">
+        <div className="table-wrap">
+          <table className="data-table">
           <thead>
             <tr>
               <th>Day</th>
@@ -84,7 +85,8 @@ function FuelUsagePage() {
               </tr>
             ))}
           </tbody>
-        </table>
+          </table>
+        </div>
       </section>
     </div>
   );

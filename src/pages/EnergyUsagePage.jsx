@@ -61,7 +61,8 @@ function EnergyUsagePage() {
           <h2>Daily and weekly statistics</h2>
           <span>Consumption summary</span>
         </div>
-        <table className="data-table">
+        <div className="table-wrap">
+          <table className="data-table">
           <thead>
             <tr>
               <th>Day</th>
@@ -78,7 +79,8 @@ function EnergyUsagePage() {
               </tr>
             ))}
           </tbody>
-        </table>
+          </table>
+        </div>
       </section>
     </div>
   );
