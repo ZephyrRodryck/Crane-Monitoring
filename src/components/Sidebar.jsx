@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Building2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 
 const navItems = [
@@ -15,7 +16,9 @@ function Sidebar() {
   return (
     <aside className={`sidebar ${isCollapsed ? 'sidebar--collapsed' : ''}`}>
       <div className="sidebar__header">
-        <div className="sidebar__brand">RCM</div>
+        <div className="sidebar__brand" aria-label="Remote Crane Monitor">
+          <Building2 size={21} strokeWidth={1.8} aria-hidden="true" />
+        </div>
         {!isCollapsed && <div className="sidebar__title">Remote Crane Monitor</div>}
         <button
           type="button"
@@ -23,7 +26,11 @@ function Sidebar() {
           onClick={() => setIsCollapsed((previousValue) => !previousValue)}
           aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
-          {isCollapsed ? '>' : '<'}
+          {isCollapsed ? (
+            <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
+          ) : (
+            <ChevronLeft size={18} strokeWidth={2} aria-hidden="true" />
+          )}
         </button>
       </div>
 
