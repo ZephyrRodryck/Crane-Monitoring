@@ -14,16 +14,16 @@ export function ProjectIcon({ size = 21 }) {
   return <Building2 size={size} strokeWidth={1.8} aria-hidden="true" />;
 }
 
-function Sidebar() {
+function Sidebar({ isMobileOpen = false, onNavigate }) {
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   return (
-    <aside className={`sidebar ${isCollapsed ? 'sidebar--collapsed' : ''}`}>
+    <aside className={`sidebar ${isCollapsed ? 'sidebar--collapsed' : ''} ${isMobileOpen ? 'sidebar--mobile-open' : ''}`}>
       <div className="sidebar__header">
         <div className="sidebar__brand" aria-label="Remote Crane Monitor">
           <ProjectIcon />
         </div>
-        {!isCollapsed && <div className="sidebar__title">Remote Crane Monitor</div>}
+        {(!isCollapsed || isMobileOpen) && <div className="sidebar__title">Remote Crane Monitor</div>}
         <button
           type="button"
           className="sidebar__toggle"
@@ -38,7 +38,7 @@ function Sidebar() {
         </button>
       </div>
 
-      <nav className="sidebar__nav" aria-label="Main navigation">
+      <nav id="main-navigation" className="sidebar__nav" aria-label="Main navigation">
         {navItems.map((item) => (
           <NavLink
             key={item.to}
@@ -47,10 +47,11 @@ function Sidebar() {
             className={({ isActive }) =>
               `sidebar__link ${isActive ? 'sidebar__link--active' : ''}`
             }
+            onClick={onNavigate}
             title={item.label}
           >
             <span className="sidebar__link-badge">{item.shortLabel}</span>
-            {!isCollapsed && <span className="sidebar__link-label">{item.label}</span>}
+            {(!isCollapsed || isMobileOpen) && <span className="sidebar__link-label">{item.label}</span>}
           </NavLink>
         ))}
       </nav>

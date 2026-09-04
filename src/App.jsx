@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import Sidebar, { ProjectIcon } from './components/Sidebar';
+import { Menu as MenuIcon, X } from 'lucide-react';
 import AlertsPage from './pages/AlertsPage';
 import CraneDetailsPage from './pages/CraneDetailsPage';
 import DashboardPage from './pages/DashboardPage';
@@ -12,8 +13,30 @@ function AppLayout() {
   const location = useLocation();
   const [headerVisible, setHeaderVisible] = useState(true);
   const [footerVisible, setFooterVisible] = useState(true);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const inactivityTimeoutRef = useRef(null);
   const showSidebar = !(location.pathname === '/' || location.pathname.startsWith('/cranes'));
+
+  useEffect(() => {
+    if (!mobileSidebarOpen) {
+      document.body.style.overflow = '';
+      return undefined;
+    }
+
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') {
+        setMobileSidebarOpen(false);
+      }
+    };
+
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', closeOnEscape);
+
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [mobileSidebarOpen]);
 
   useEffect(() => {
     const resetAutoHide = () => {
@@ -51,9 +74,35 @@ function AppLayout() {
 
   return (
     <div className="app-shell">
-      {showSidebar && <Sidebar />}
+      {showSidebar && (
+        <>
+          <Sidebar isMobileOpen={mobileSidebarOpen} onNavigate={() => setMobileSidebarOpen(false)} />
+          <button
+            type="button"
+            className={`mobile-sidebar-backdrop ${mobileSidebarOpen ? 'mobile-sidebar-backdrop--visible' : ''}`}
+            onClick={() => setMobileSidebarOpen(false)}
+            aria-label="Close menu"
+            tabIndex={mobileSidebarOpen ? 0 : -1}
+          />
+        </>
+      )}
 
       <div className="main-panel main-panel--full-width">
+        {showSidebar && (
+          <div className="mobile-toolbar">
+            <span className="mobile-toolbar__logo"><ProjectIcon size={21} /></span>
+            <button
+              type="button"
+              className="mobile-toolbar__menu"
+              onClick={() => setMobileSidebarOpen((previousValue) => !previousValue)}
+              aria-expanded={mobileSidebarOpen}
+              aria-controls="main-navigation"
+            >
+              {mobileSidebarOpen ? <X size={18} aria-hidden="true" /> : <MenuIcon size={18} aria-hidden="true" />}
+              <span>Menu</span>
+            </button>
+          </div>
+        )}
         <header className={`site-header ${headerVisible ? 'site-header--visible' : 'site-header--hidden'}`}>
           <div className="site-header__brand">
             <span className="site-header__logo"><ProjectIcon size={25} /></span>

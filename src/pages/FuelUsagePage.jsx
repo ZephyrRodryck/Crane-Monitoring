@@ -12,6 +12,9 @@ function FuelUsagePage() {
   };
   const [currentDay, setCurrentDay] = useState(getPreviousDay);
   const [searchParams] = useSearchParams();
+  const [isSmallViewport, setIsSmallViewport] = useState(() => (
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches
+  ));
 
   useEffect(() => {
     const updateCurrentDay = () => {
@@ -20,6 +23,14 @@ function FuelUsagePage() {
     const dayRefreshInterval = window.setInterval(updateCurrentDay, 60 * 1000);
 
     return () => window.clearInterval(dayRefreshInterval);
+  }, []);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 900px)');
+    const updateViewport = (event) => setIsSmallViewport(event.matches);
+
+    mediaQuery.addEventListener('change', updateViewport);
+    return () => mediaQuery.removeEventListener('change', updateViewport);
   }, []);
 
   const selectedCrane = useMemo(() => Object.values(craneCategories)
@@ -48,6 +59,8 @@ function FuelUsagePage() {
       const weatherFactor = 0.94 + ((hour * 7 + modelSeed) % 11) / 100;
 
       return {
+        hour,
+        chartHour: hour === 23 ? 24 : hour,
         time: `${String(hour).padStart(2, '0')}:00`,
         loadKg: Math.round(maxLoadKg * loadPercent / 100),
         fuelConsumption: activePeriod
@@ -56,11 +69,11 @@ function FuelUsagePage() {
       };
     });
   }, [fuelData, selectedCrane]);
-  const actualConsumptionHistory = [6, 9, 12, 14, 17, 20].map((hour, index) => ({
+  const actualConsumptionHistory = [6, 9, 12, 14, 17, 20, 24].map((hour, index) => ({
     hour,
     label: `${String(hour).padStart(2, '0')}:00`,
-    actual: Number((fuelData.actualConsumption * [0.88, 0.97, 1.04, 1.16, 1.08, 0.94][index]).toFixed(1)),
-    optimum: Number((fuelData.optimumConsumption * [0.92, 0.96, 1, 1.01, 0.98, 0.94][index]).toFixed(1)),
+    actual: Number((fuelData.actualConsumption * [0.88, 0.97, 1.04, 1.16, 1.08, 0.94, 0.9][index]).toFixed(1)),
+    optimum: Number((fuelData.optimumConsumption * [0.92, 0.96, 1, 1.01, 0.98, 0.94, 0.92][index]).toFixed(1)),
   }));
   const totalWeekly = fuelDailyBreakdown.reduce((sum, item) => sum + item.totalFuel, 0);
   const averageDaily = Math.round(totalWeekly / fuelDailyBreakdown.length);
@@ -114,7 +127,7 @@ function FuelUsagePage() {
         </div>
         <div className="chart-wrap chart-wrap--large">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={fuelHistory}>
+            <AreaChart data={fuelHistory} margin={{ top: 8, right: 8, bottom: 4, left: 0 }}>
               <defs>
                 <linearGradient id="fuelUsageFill" x1="0" x2="0" y1="0" y2="1">
                   <stop offset="5%" stopColor="#d68154" stopOpacity={0.4} />
@@ -122,8 +135,8 @@ function FuelUsagePage() {
                 </linearGradient>
               </defs>
               <CartesianGrid stroke="#dfe3e8" vertical={false} />
-              <XAxis dataKey="label" tickLine={false} axisLine={false} />
-              <YAxis tickLine={false} axisLine={false} />
+              <XAxis dataKey="label" interval={0} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+              <YAxis tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
               <Tooltip />
               <Area type="monotone" dataKey="value" stroke="#b7662b" fill="url(#fuelUsageFill)" strokeWidth={2} />
             </AreaChart>
@@ -131,14 +144,14 @@ function FuelUsagePage() {
         </div>
        </section>
 
-       <section className="panel panel--chart">
+       <section className="panel panel--chart actual-consumption-panel">
         <div className="panel__header"><h2>Actual consumption</h2><span>vs optimum</span></div>
         <div className="chart-wrap">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={actualConsumptionHistory}>
+            <LineChart data={actualConsumptionHistory} margin={{ top: 8, right: 8, bottom: 4, left: 0 }}>
               <CartesianGrid stroke="#dfe3e8" vertical={false} />
-              <XAxis dataKey="label" tickLine={false} axisLine={false} />
-              <YAxis tickLine={false} axisLine={false} />
+              <XAxis dataKey="label" interval={0} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+              <YAxis tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
               <Tooltip />
               <Legend />
               <Line type="monotone" dataKey="actual" name="Actual Fuel Usage" stroke="#b7662b" strokeWidth={2} dot={{ r: 3 }} />
@@ -150,19 +163,29 @@ function FuelUsagePage() {
 
        <section className="panel panel--chart">
         <div className="panel__header"><h2>Operating time, load &amp; fuel comparison</h2><span>{currentDay}</span></div>
-        <div className="chart-wrap">
+        <div className="chart-wrap chart-wrap--operating">
           <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={operatingLoadData} margin={{ top: 12, right: 12, bottom: 12, left: 0 }}>
+          <ComposedChart data={operatingLoadData} margin={{ top: 12, right: 12, bottom: 30, left: 0 }}>
               <CartesianGrid stroke="#dfe3e8" />
-            <XAxis dataKey="time" name="Time of day" interval={1} tickLine={false} />
-            <YAxis yAxisId="fuel" name="Fuel consumption" unit=" L" tickLine={false} />
-            <YAxis yAxisId="load" orientation="right" name="Load" unit=" KG" tickLine={false} />
+            <XAxis
+              dataKey={isSmallViewport ? 'chartHour' : 'time'}
+              name="Time of day"
+              interval={isSmallViewport ? 0 : 1}
+              ticks={isSmallViewport ? [0, 4, 8, 12, 16, 20, 24] : undefined}
+              domain={isSmallViewport ? [0, 24] : undefined}
+              tickFormatter={isSmallViewport ? (hour) => `${String(hour).padStart(2, '0')}:00` : undefined}
+              tick={{ fontSize: 10, angle: isSmallViewport ? 0 : -35, textAnchor: isSmallViewport ? 'middle' : 'end', dx: isSmallViewport ? 0 : 4 }}
+              tickMargin={isSmallViewport ? 4 : 8}
+              tickLine={false}
+            />
+            <YAxis yAxisId="fuel" name="Fuel consumption" unit=" L" tick={{ fontSize: 10 }} tickLine={false} />
+            <YAxis yAxisId="load" orientation="right" name="Load" unit=" KG" tick={{ fontSize: 10 }} tickLine={false} />
             <Tooltip
               formatter={(value, name) => [
                 `${value} ${name === 'fuelConsumption' ? 'L' : 'KG'}`,
                 name === 'fuelConsumption' ? 'Fuel (in L)' : 'Load',
               ]}
-              labelFormatter={(label) => `Time: ${label}`}
+              labelFormatter={(label) => `Time: ${isSmallViewport ? `${String(label).padStart(2, '0')}:00` : label}`}
             />
             <Legend />
             <Bar yAxisId="fuel" dataKey="fuelConsumption" name="Fuel (in L)" fill="#b7662b" barCategoryGap="0%" barGap={0} minPointSize={2} />
