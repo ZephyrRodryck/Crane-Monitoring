@@ -5,7 +5,15 @@ import { NavLink } from 'react-router-dom';
 const navItems = [
   { to: '/dashboard', label: 'Dashboard', shortLabel: 'DB' },
   { to: '/fuel-usage', label: 'Fuel Usage', shortLabel: 'FU' },
-  { to: '/energy-usage', label: 'Energy Usage', shortLabel: 'EU' },
+  {
+    to: '/energy-usage',
+    label: 'Energy Usage',
+    shortLabel: 'EU',
+    children: [
+      { to: '/energy-usage?tab=energy', label: 'Energy Consumption' },
+      { to: '/energy-usage?tab=power', label: 'Power Consumption' },
+    ],
+  },
   { to: '/alerts', label: 'Alerts', shortLabel: 'AL' },
   { to: '/crane-details', label: 'Crane Details', shortLabel: 'CD' },
 ];
@@ -39,21 +47,40 @@ function Sidebar({ isMobileOpen = false, onNavigate }) {
       </div>
 
       <nav id="main-navigation" className="sidebar__nav" aria-label="Main navigation">
-        {navItems.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.to === '/dashboard'}
-            className={({ isActive }) =>
-              `sidebar__link ${isActive ? 'sidebar__link--active' : ''}`
-            }
-            onClick={onNavigate}
-            title={item.label}
-          >
-            <span className="sidebar__link-badge">{item.shortLabel}</span>
-            {(!isCollapsed || isMobileOpen) && <span className="sidebar__link-label">{item.label}</span>}
-          </NavLink>
-        ))}
+        {navItems.map((item) => {
+          const link = (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/dashboard'}
+              className={({ isActive }) =>
+                `sidebar__link ${isActive ? 'sidebar__link--active' : ''}`
+              }
+              onClick={onNavigate}
+              title={item.label}
+            >
+              <span className="sidebar__link-badge">{item.shortLabel}</span>
+              {(!isCollapsed || isMobileOpen) && <span className="sidebar__link-label">{item.label}</span>}
+            </NavLink>
+          );
+
+          if (!item.children) return link;
+
+          return (
+            <div className="sidebar__group" key={item.to}>
+              {link}
+              {(!isCollapsed || isMobileOpen) && (
+                <div className="sidebar__submenu">
+                  {item.children.map((child) => (
+                    <NavLink key={child.to} to={child.to} onClick={onNavigate} className="sidebar__sublink">
+                      {child.label}
+                    </NavLink>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </nav>
     </aside>
   );

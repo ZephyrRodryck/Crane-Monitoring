@@ -144,6 +144,25 @@ strong { font-weight: 600; }
   color: var(--royal);
 }
 .sidebar__link-label { white-space: nowrap; }
+.sidebar__group { position: relative; }
+.sidebar__submenu {
+  display: none;
+  flex-direction: column;
+  gap: 3px;
+  margin: -3px 0 5px 44px;
+}
+.sidebar__sublink {
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 0.76rem;
+  text-decoration: none;
+}
+.sidebar__sublink:hover, .sidebar__sublink.active { background: var(--royal-soft); color: var(--text); }
+@media (min-width: 901px) {
+  .sidebar__group:hover .sidebar__submenu,
+  .sidebar__group:focus-within .sidebar__submenu { display: flex; }
+}
 .sidebar--collapsed .sidebar__link { justify-content: center; padding-inline: 8px; }
 .sidebar--collapsed .sidebar__link-badge { width: 100%; min-width: 42px; }
 
@@ -735,6 +754,55 @@ h2 { font-size: 1.08rem; font-weight: 700; color: var(--text); }
 }
 .panel.actual-consumption-panel { padding-left: 10px; }
 .panel--chart { min-height: 320px; }
+.energy-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.energy-stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.energy-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.energy-chart-panel { min-width: 0; }
+.energy-chart-panel--interactive { cursor: zoom-in; }
+.chart-detail-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(10, 45, 77, 0.45);
+  backdrop-filter: blur(4px);
+}
+.chart-detail-modal__content {
+  display: flex;
+  flex-direction: column;
+  width: min(920px, 100%);
+  max-height: 92vh;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--white);
+  box-shadow: 0 20px 50px rgba(10, 45, 77, 0.2);
+}
+.chart-detail-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.chart-detail-modal__header h2 { font-size: 1.15rem; }
+.chart-detail-modal__chart { height: min(60vh, 440px); min-height: 280px; }
+.chart-detail-modal__note { margin-top: 12px; color: var(--muted); font-size: 0.84rem; }
 .panel__header {
   display: flex;
   align-items: center;
@@ -938,8 +1006,10 @@ h2 { font-size: 1.08rem; font-weight: 700; color: var(--text); }
   .sidebar--collapsed { width: min(320px, 86vw); }
   .sidebar--mobile-open { transform: translateX(0); }
   .sidebar__toggle { display: none; }
-  .sidebar--mobile-open .sidebar__link { justify-content: flex-start; padding-inline: 12px; }
+  .sidebar--mobile-open   .sidebar__link { justify-content: flex-start; padding-inline: 12px; }
   .sidebar--mobile-open .sidebar__link-badge { width: 34px; min-width: 34px; }
+  .sidebar__submenu { margin-left: 44px; }
+  .sidebar__submenu { display: flex; }
   .mobile-toolbar {
     position: sticky;
     top: 0;
@@ -998,10 +1068,14 @@ h2 { font-size: 1.08rem; font-weight: 700; color: var(--text); }
   .landing-hero { grid-template-columns: 1fr; }
   .content-grid.two-up, .dashboard-visual-grid, .sidebar-grid, .fuel-visualization-grid { grid-template-columns: 1fr; }
   .fuel-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .energy-stats-grid, .energy-chart-grid { grid-template-columns: 1fr; }
   .topbar { flex-direction: column; align-items: flex-start; }
   .landing-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
   .page-header { align-items: flex-start; }
   .fuel-visualization-grid .chart-wrap--operating { height: 290px; }
+  .chart-detail-modal { padding: 12px; }
+  .chart-detail-modal__content { padding: 14px; }
+  .chart-detail-modal__chart { height: 58vh; min-height: 250px; }
 }
 
 @media (max-width: 520px) {

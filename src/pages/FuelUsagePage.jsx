@@ -1,8 +1,29 @@
 import { Area, AreaChart, Bar, CartesianGrid, ComposedChart, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useEffect, useMemo, useState } from 'react';
+import { X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { craneOverview, fuelDailyBreakdown, fuelHistory } from '../data/mockData';
 import { craneCategories } from './LandingPage';
+
+function FuelChartModal({ title, note, type, fuelHistoryData, actualData, operatingData, onClose }) {
+  const chart = type === 'history' ? (
+    <AreaChart data={fuelHistoryData}><CartesianGrid stroke="#dfe3e8" vertical={false} /><XAxis dataKey="label" interval={0} /><YAxis /><Tooltip /><Area type="monotone" dataKey="value" stroke="#b7662b" fill="#d68154" fillOpacity={0.2} /></AreaChart>
+  ) : type === 'actual' ? (
+    <LineChart data={actualData}><CartesianGrid stroke="#dfe3e8" vertical={false} /><XAxis dataKey="label" interval={0} /><YAxis /><Tooltip /><Legend /><Line type="monotone" dataKey="actual" name="Actual Fuel Usage" stroke="#b7662b" /><Line type="monotone" dataKey="optimum" name="Optimum Fuel Usage" stroke="#38598b" /></LineChart>
+  ) : (
+    <ComposedChart data={operatingData}><CartesianGrid stroke="#dfe3e8" /><XAxis dataKey="time" interval={1} /><YAxis yAxisId="fuel" /><YAxis yAxisId="load" orientation="right" /><Tooltip /><Legend /><Bar yAxisId="fuel" dataKey="fuelConsumption" name="Fuel (in L)" fill="#b7662b" /><Line yAxisId="load" dataKey="loadKg" name="Load (KG)" stroke="#38598b" /></ComposedChart>
+  );
+
+  return (
+    <div className="chart-detail-modal" role="dialog" aria-modal="true" aria-label={`${title} details`} onClick={onClose}>
+      <div className="chart-detail-modal__content" onClick={(event) => event.stopPropagation()}>
+        <div className="chart-detail-modal__header"><h2>{title}</h2><button type="button" className="image-lightbox__close" onClick={onClose} aria-label="Close chart details"><X size={18} /></button></div>
+        <div className="chart-detail-modal__chart"><ResponsiveContainer width="100%" height="100%">{chart}</ResponsiveContainer></div>
+        <p className="chart-detail-modal__note">{note}</p>
+      </div>
+    </div>
+  );
+}
 
 function FuelUsagePage() {
   const getPreviousDay = () => {
@@ -12,6 +33,7 @@ function FuelUsagePage() {
   };
   const [currentDay, setCurrentDay] = useState(getPreviousDay);
   const [searchParams] = useSearchParams();
+  const [selectedChart, setSelectedChart] = useState(null);
   const [isSmallViewport, setIsSmallViewport] = useState(() => (
     typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches
   ));
@@ -28,6 +50,20 @@ function FuelUsagePage() {
   useEffect(() => {
     const mediaQuery = window.matchMedia('(max-width: 900px)');
     const updateViewport = (event) => setIsSmallViewport(event.matches);
+    mediaQuery.addEventListener('change', updateViewport);
+    return () => mediaQuery.removeEventListener('change', updateViewport);
+  }, []);
+
+  useEffect(() => {
+    if (!selectedChart) return undefined;
+    const closeOnEscape = (event) => event.key === 'Escape' && setSelectedChart(null);
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [selectedChart]);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 900px)');
+    const updateViewport = (event) => setIsSmallViewport(event.matches);
 
     mediaQuery.addEventListener('change', updateViewport);
     return () => mediaQuery.removeEventListener('change', updateViewport);
@@ -37,6 +73,29 @@ function FuelUsagePage() {
     .flatMap((category) => category.models)
     .find((model) => model.id === searchParams.get('crane')), [searchParams]);
   const fuelData = selectedCrane?.fuelProfile ?? craneOverview.fuelProfile;
+  const fuelHistoryData = useMemo(() => {
+    const seed = selectedCrane
+      ? Number.parseInt(selectedCrane.id.replace(/\D/g, ''), 10)
+      : 1;
+    const scale = fuelData.actualConsumption / craneOverview.fuelProfile.actualConsumption;
+
+    return fuelHistory.map((entry, index) => ({
+      ...entry,
+      value: Number((entry.value * scale * (0.94 + ((seed + index * 3) % 9) / 100)).toFixed(1)),
+    }));
+  }, [fuelData, selectedCrane]);
+  const fuelDailyData = useMemo(() => {
+    const seed = selectedCrane
+      ? Number.parseInt(selectedCrane.id.replace(/\D/g, ''), 10)
+      : 1;
+    const scale = fuelData.actualConsumption / craneOverview.fuelProfile.actualConsumption;
+
+    return fuelDailyBreakdown.map((entry, index) => ({
+      ...entry,
+      totalFuel: Math.round(entry.totalFuel * scale * (0.95 + ((seed + index) % 8) / 100)),
+      avgRate: Number((entry.avgRate * scale * (0.96 + ((seed + index * 2) % 7) / 100)).toFixed(1)),
+    }));
+  }, [fuelData, selectedCrane]);
   const currentFuelLevel = selectedCrane
     ? 58 + (Number.parseInt(selectedCrane.id.replace(/\D/g, ''), 10) % 22)
     : craneOverview.fuelLevel;
@@ -75,8 +134,8 @@ function FuelUsagePage() {
     actual: Number((fuelData.actualConsumption * [0.88, 0.97, 1.04, 1.16, 1.08, 0.94, 0.9][index]).toFixed(1)),
     optimum: Number((fuelData.optimumConsumption * [0.92, 0.96, 1, 1.01, 0.98, 0.94, 0.92][index]).toFixed(1)),
   }));
-  const totalWeekly = fuelDailyBreakdown.reduce((sum, item) => sum + item.totalFuel, 0);
-  const averageDaily = Math.round(totalWeekly / fuelDailyBreakdown.length);
+  const totalWeekly = fuelDailyData.reduce((sum, item) => sum + item.totalFuel, 0);
+  const averageDaily = Math.round(totalWeekly / fuelDailyData.length);
 
   return (
     <div className="page-content">
@@ -120,14 +179,14 @@ function FuelUsagePage() {
       </div>
 
       <div className="fuel-visualization-grid">
-       <section className="panel panel--chart">
+      <section className={`panel panel--chart ${isSmallViewport ? 'energy-chart-panel--interactive' : ''}`} onClick={() => isSmallViewport && setSelectedChart({ type: 'history', title: 'Historical fuel use', note: 'Seven-day fuel history with every day retained.' })}>
         <div className="panel__header">
           <h2>Historical fuel use</h2>
           <span>7-day trend</span>
         </div>
         <div className="chart-wrap chart-wrap--large">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={fuelHistory} margin={{ top: 8, right: 8, bottom: 4, left: 0 }}>
+            <AreaChart data={fuelHistoryData} margin={{ top: 8, right: 8, bottom: 4, left: 0 }}>
               <defs>
                 <linearGradient id="fuelUsageFill" x1="0" x2="0" y1="0" y2="1">
                   <stop offset="5%" stopColor="#d68154" stopOpacity={0.4} />
@@ -144,7 +203,7 @@ function FuelUsagePage() {
         </div>
        </section>
 
-       <section className="panel panel--chart actual-consumption-panel">
+       <section className={`panel panel--chart actual-consumption-panel ${isSmallViewport ? 'energy-chart-panel--interactive' : ''}`} onClick={() => isSmallViewport && setSelectedChart({ type: 'actual', title: 'Actual consumption', note: 'Actual and optimum consumption readings across the full day.' })}>
         <div className="panel__header"><h2>Actual consumption</h2><span>vs optimum</span></div>
         <div className="chart-wrap">
           <ResponsiveContainer width="100%" height="100%">
@@ -161,7 +220,7 @@ function FuelUsagePage() {
         </div>
        </section>
 
-       <section className="panel panel--chart">
+       <section className={`panel panel--chart ${isSmallViewport ? 'energy-chart-panel--interactive' : ''}`} onClick={() => isSmallViewport && setSelectedChart({ type: 'operating', title: 'Operating time, load & fuel comparison', note: 'Hourly fuel and load values remain available in the enlarged view.' })}>
         <div className="panel__header"><h2>Operating time, load &amp; fuel comparison</h2><span>{currentDay}</span></div>
         <div className="chart-wrap chart-wrap--operating">
           <ResponsiveContainer width="100%" height="100%">
@@ -193,6 +252,15 @@ function FuelUsagePage() {
           </ComposedChart>
           </ResponsiveContainer>
         </div>
+        {selectedChart && (
+          <FuelChartModal
+            {...selectedChart}
+            fuelHistoryData={fuelHistoryData}
+            actualData={actualConsumptionHistory}
+            operatingData={operatingLoadData}
+            onClose={() => setSelectedChart(null)}
+          />
+        )}
         <p className="chart-caption">Each adjacent bar represents one hour; the line tracks carried load in kilograms, including idle periods.</p>
        </section>
 
@@ -211,7 +279,7 @@ function FuelUsagePage() {
             </tr>
           </thead>
           <tbody>
-            {fuelDailyBreakdown.map((entry) => (
+            {fuelDailyData.map((entry) => (
               <tr key={entry.day}>
                 <td>{entry.day}</td>
                 <td>{entry.totalFuel} L</td>

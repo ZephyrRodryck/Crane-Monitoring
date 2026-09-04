@@ -82,9 +82,9 @@ function DashboardPage() {
       </div>
 
       <div className="content-grid dashboard-visual-grid">
-        <section className="panel panel--chart">
+        <button type="button" className="panel panel--chart dashboard-history-card" onClick={() => navigate('/energy-usage?tab=energy')}>
           <div className="panel__header">
-            <h2>Energy usage</h2>
+            <h2>Historical energy usage</h2>
             <span>Last 7 days</span>
           </div>
           <div className="chart-wrap">
@@ -98,7 +98,7 @@ function DashboardPage() {
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </section>
+        </button>
         <button type="button" className="panel panel--chart dashboard-history-card" onClick={() => navigate('/fuel-usage')}>
           <div className="panel__header">
             <h2>Historical fuel usage</h2>
