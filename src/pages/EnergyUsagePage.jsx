@@ -14,6 +14,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
+import { energyHistory } from '../data/mockData';
 import { craneCategories } from './LandingPage';
 
 function getCrane(searchParams) {
@@ -48,9 +49,14 @@ function createEnergyProfile(crane) {
   const totalEnergy = Math.round(hours.reduce((sum, entry) => sum + entry.power, 0) / 6.2);
   const operatingEnergy = Math.round(operating.reduce((sum, entry) => sum + entry.power, 0) / 6.2);
   const idleEnergy = Math.max(1, totalEnergy - operatingEnergy);
+  const weeklyHistory = energyHistory.map((entry, index) => ({
+    ...entry,
+    value: Number((entry.value * (totalEnergy / 126) * (0.94 + ((seed + index * 2) % 9) / 100)).toFixed(1)),
+  }));
 
   return {
     hours,
+    weeklyHistory,
     totalEnergy,
     operatingEnergy,
     idleEnergy,
@@ -117,12 +123,12 @@ function EnergyUsagePage() {
     if (type === 'expected-actual') {
       return <BarChart data={profile.hours.map((entry) => ({ ...entry, expected: Number((entry.power * 0.94).toFixed(1)), actual: entry.power }))} {...chartProps}><CartesianGrid stroke="#dfe3e8" vertical={false} /><XAxis dataKey="time" interval={3} tick={{ fontSize: 10 }} /><YAxis tick={{ fontSize: 10 }} /><Tooltip /><Bar dataKey="expected" fill="#8aa8c4" /><Bar dataKey="actual" fill="#b7662b" /></BarChart>;
     }
-    return <BarChart data={[{ label: 'Operating', value: profile.operatingEnergy }, { label: 'Idle', value: profile.idleEnergy }]} {...chartProps}><CartesianGrid stroke="#dfe3e8" vertical={false} /><XAxis dataKey="label" tick={{ fontSize: 10 }} /><YAxis tick={{ fontSize: 10 }} /><Tooltip /><Bar dataKey="value" fill="#38598b" radius={[4, 4, 0, 0]} /></BarChart>;
+    return <BarChart data={profile.weeklyHistory} {...chartProps}><CartesianGrid stroke="#dfe3e8" vertical={false} /><XAxis dataKey="label" interval={0} tick={{ fontSize: 10 }} /><YAxis tick={{ fontSize: 10 }} /><Tooltip /><Bar dataKey="value" fill="#4a5d75" radius={[4, 4, 0, 0]} /></BarChart>;
   };
 
-  const chartPanel = (type, title, note) => (
+  const chartPanel = (type, title, note, subtitle = crane.name) => (
     <section className={`panel panel--chart energy-chart-panel ${isSmallViewport ? 'energy-chart-panel--interactive' : ''}`} onClick={() => isSmallViewport && setSelectedChart({ type, title, note })}>
-      <div className="panel__header"><h2>{title}</h2><span>{crane.name}</span></div>
+      <div className="panel__header"><h2>{title}</h2><span>{subtitle}</span></div>
       <div className="chart-wrap"><ResponsiveContainer width="100%" height="100%">{chart(type)}</ResponsiveContainer></div>
     </section>
   );
@@ -144,7 +150,7 @@ function EnergyUsagePage() {
       ) : (
         <>
           <div className="stats-grid energy-stats-grid">{card('Total Energy Consumed', `${profile.totalEnergy} kWh`, 'Current cycle')}{card('Energy per Operating Hours', `${(profile.operatingEnergy / 8).toFixed(1)} kWh/h`, 'Operating average')}{card('Operating Energy', `${profile.operatingEnergy} kWh`, 'Active periods')}{card('Idle Energy', `${profile.idleEnergy} kWh`, 'Idle periods')}</div>
-          <div className="energy-chart-grid">{chartPanel('energy-time', 'Energy Consumption vs. Time', 'Complete hourly consumption trend.')}{chartPanel('operating-idle', 'Operating vs. Idle Energy', 'Stacked comparison of active and idle usage.')}{chartPanel('expected-actual', 'Expected vs. Actual Energy', 'Expected baseline compared with measured usage.')}{chartPanel('energy-usage', 'Energy Usage', 'Overall operating and idle energy balance.')}</div>
+          <div className="energy-chart-grid">{chartPanel('energy-usage', 'Historical energy usage', 'Seven-day energy history for this crane.', 'Last 7 days')}{chartPanel('operating-idle', 'Operating vs. Idle Energy', 'Stacked comparison of active and idle usage.')}{chartPanel('expected-actual', 'Expected vs. Actual Energy', 'Expected baseline compared with measured usage.')}{chartPanel('energy-usage', 'Historical energy usage', 'Seven-day energy history for this crane.', 'Last 7 days')}</div>
         </>
       )}
       {selectedChart && <ChartModal title={selectedChart.title} note={selectedChart.note} onClose={() => setSelectedChart(null)}><ResponsiveContainer width="100%" height="100%">{chart(selectedChart.type)}</ResponsiveContainer></ChartModal>}
